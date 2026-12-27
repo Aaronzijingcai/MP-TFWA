@@ -6,11 +6,11 @@ from torch.utils.data import Dataset, DataLoader
 
 
 class DataSet(Dataset):
-    def __init__(self, raw_data, label_dict, subject):
+    def __init__(self, raw_data, label_dict, subject, sep_token='[SEP]', mask_token='[MASK]'):
         label_list = list(label_dict.keys())
-        split_token = ' [SEP] '
+        split_token = f' {sep_token} '
         QUERY = 'what class in { ' + ' , '.join(label_list) + ' } does this sentence have ?'
-        PROMPT = 'this ' + subject + ' is [MASK] .'
+        PROMPT = f'this {subject} is {mask_token} .'
 
         dataset = list()
         for data in raw_data:
@@ -54,7 +54,10 @@ def my_collate(batch, tokenizer):
                          is_split_into_words=True,
                          add_special_tokens=True,
                          return_tensors='pt')
-    mask_index = torch.nonzero(mask_ids['input_ids'] == 103, as_tuple=False)
+    matches = mask_ids['input_ids'] == tokenizer.mask_token_id
+    if not (matches.sum(dim=1) == 1).all():
+        raise ValueError("Expected exactly one mask per prompt after tokenization and truncation")
+    mask_index = torch.nonzero(matches, as_tuple=False)
 
     return mrc_ids, torch.tensor(label_ids), text_ids, mask_ids, mask_index
 
@@ -105,8 +108,8 @@ def load_data(dataset, data_dir, tokenizer, train_batch_size, test_batch_size,  
     else:
         raise ValueError('unknown dataset')
 
-    trainset = DataSet(train_data, label_dict, subject)
-    testset = DataSet(test_data, label_dict, subject)
+    trainset = DataSet(train_data, label_dict, subject, tokenizer.sep_token, tokenizer.mask_token)
+    testset = DataSet(test_data, label_dict, subject, tokenizer.sep_token, tokenizer.mask_token)
 
     collate_fn = partial(my_collate, tokenizer=tokenizer)
     train_dataloader = DataLoader(trainset, train_batch_size, shuffle=True, num_workers=workers, collate_fn=collate_fn,

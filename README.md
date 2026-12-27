@@ -32,7 +32,7 @@ Note: Please use Python 3.10+ for MP-TFWA. To get started, simply install conda 
 conda create -n mp-tfwa python=3.10
 conda activate mp-tfwa
 conda install pytorch torchvision torchaudio pytorch-cuda=11.8 -c pytorch -c nvidia
-pip install -r requirement.txt
+pip install -r requirements.txt
 ```
 
 ### DataSet
@@ -41,7 +41,7 @@ The folder "data" contains the TREC dataset for trainging and testing. As for th
 
 ### Training and evaluating
 
-The code is based on Bert-base. If you want to verify the effect of MP-TFWA combined with different PLM, please pay attention to modify the special token mark and corresponding id in data.py.
+The data loader reads the separator token, mask token and mask ID from the selected tokenizer. Each prompt must contain exactly one mask after tokenization and truncation.
 
 | Model   | Mark1 | Mark2   | ID             |
 | ------- | ----- | ------- | -------------- |
